@@ -1,8 +1,8 @@
 # Take-Home Assignment — The Untested API
 
-A 2-day take-home assignment. You'll read unfamiliar code, write tests, track down bugs, and ship a small feature.
+A completed 2-day take-home assignment for a small Task Manager API. The submission includes unit and integration tests, documented bug fixes, and the requested task-assignment feature.
 
-Read **[ASSIGNMENT.md](./ASSIGNMENT.md)** for the full brief before you start.
+Read **[ASSIGNMENT.md](./ASSIGNMENT.md)** for the original brief. See [BUG_REPORT.md](./BUG_REPORT.md) for discovered bugs and fixes, and [SUBMISSION_NOTES.md](./SUBMISSION_NOTES.md) for implementation decisions and follow-up testing priorities.
 
 ---
 
@@ -45,10 +45,14 @@ task-api/
     routes/tasks.js         # Route handlers
     services/taskService.js # Business logic + in-memory data store
     utils/validators.js     # Input validation helpers
-  tests/                    # Your tests go here
+  tests/
+    taskService.test.js     # Unit tests for business logic
+    tasks.integration.test.js # Supertest API integration tests
   package.json
   jest.config.js
 ASSIGNMENT.md               # Full brief — read this first
+BUG_REPORT.md               # Expected/actual behaviour and fixes
+SUBMISSION_NOTES.md         # Design decisions and testing notes
 ```
 
 > The data store is in-memory. It resets every time the server restarts.
@@ -65,7 +69,7 @@ ASSIGNMENT.md               # Full brief — read this first
 | `DELETE` | `/tasks/:id`              | Delete a task (returns 204)              |
 | `PATCH`  | `/tasks/:id/complete`     | Mark a task as complete                  |
 | `GET`    | `/tasks/stats`            | Counts by status + overdue count         |
-| `PATCH`  | `/tasks/:id/assign`       | **Assign a task to a user** _(to implement)_ |
+| `PATCH`  | `/tasks/:id/assign`       | Assign or reassign a task to a user |
 
 ### Task shape
 
@@ -74,10 +78,11 @@ ASSIGNMENT.md               # Full brief — read this first
   "id": "uuid",
   "title": "string",
   "description": "string",
-  "status": "pending | in-progress | completed",
+  "status": "todo | in_progress | done",
   "priority": "low | medium | high",
   "dueDate": "ISO 8601 or null",
   "completedAt": "ISO 8601 or null",
+  "assignee": "string or null",
   "createdAt": "ISO 8601"
 }
 ```
@@ -93,13 +98,28 @@ curl -X POST http://localhost:3000/tasks \
 
 **List tasks with filter**
 ```bash
-curl "http://localhost:3000/tasks?status=pending&page=1&limit=10"
+curl "http://localhost:3000/tasks?status=todo&page=1&limit=10"
 ```
 
 **Mark complete**
 ```bash
 curl -X PATCH http://localhost:3000/tasks/<id>/complete
 ```
+
+**Assign a task**
+```bash
+curl -X PATCH http://localhost:3000/tasks/<id>/assign \
+  -H "Content-Type: application/json" \
+  -d '{"assignee":"Ada Lovelace"}'
+```
+
+## Submission verification
+
+The implementation was verified with `npm run coverage` from `task-api/`:
+
+- 2 test suites and 13 tests passing
+- 90.9% statement coverage
+- Unit coverage for the service layer and Supertest integration coverage for all routes
 
 ---
 
@@ -108,6 +128,6 @@ curl -X PATCH http://localhost:3000/tasks/<id>/complete
 See [ASSIGNMENT.md](./ASSIGNMENT.md) for full submission requirements. At minimum, include:
 
 - **Test files** — covering the endpoints and edge cases you identified
-- **Bug report** — what you found, where in the code, and why it's a bug (not just symptoms)
+- **Bug report** — what you found, where in the code it lives and why it's a bug (not just symptoms)
 - **At least one fix** — with a note on your approach
-- **`PATCH /tasks/:id/assign` implementation** — plus a short explanation of any design decisions (validation, edge cases, etc.)
+- **`PATCH /tasks/:id/assign` implementation** — validates non-empty strings, trims surrounding whitespace, returns `404` for an unknown task, and permits reassignment.
